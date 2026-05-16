@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studio di Chirurgia Plastica ed Estetica – Dott. Mario Marra | Bologna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300;1,9..40,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --c: #0d7377;
+    --cd: #0a5c60;
+    --cl: #e8f5f5;
+    --dark: #0f2027;
+    --text: #1a1a2e;
+    --grey: #f4f7f7;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', sans-serif; color: var(--text); background: #fff; }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    background: rgba(15,32,39,0.97); backdrop-filter: blur(10px);
+    padding: 0 2rem; height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(13,115,119,0.3);
+  }
+  .nav-brand { color: #fff; font-size: 1rem; font-weight: 600; letter-spacing: 0.02em; text-decoration: none; }
+  .nav-brand span { color: var(--c); }
+  .nav-tel { color: var(--c); font-weight: 500; font-size: 0.9rem; text-decoration: none; }
+  .nav-tel:hover { color: #fff; }
+
+  /* PREVIEW BANNER */
+  .pbanner {
+    position: fixed; top: 64px; left: 0; right: 0; z-index: 999;
+    background: var(--c); color: #fff;
+    text-align: center; padding: 0.45rem 1rem;
+    font-size: 0.82rem; font-weight: 500; letter-spacing: 0.04em;
+  }
+  .pbanner strong { font-weight: 700; }
+
+  /* HERO */
+  .hero {
+    height: 100vh; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background: url('https://images.unsplash.com/photo-1551601651-2a8555f1a136?w=1800&auto=format&fit=crop&q=80') center/cover no-repeat;
+  }
+  .hero-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(15,32,39,0.82) 0%, rgba(13,115,119,0.55) 100%);
+  }
+  .hero-content {
+    position: relative; z-index: 2;
+    text-align: center; color: #fff; padding: 0 1.5rem; max-width: 800px;
+  }
+  .hero-badge {
+    display: inline-block; background: rgba(13,115,119,0.9);
+    color: #fff; padding: 0.35rem 1rem; border-radius: 2rem;
+    font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; margin-bottom: 1.5rem;
+  }
+  .hero-title {
+    font-size: clamp(2rem, 5vw, 3.6rem); font-weight: 300;
+    line-height: 1.15; margin-bottom: 0.5rem;
+    letter-spacing: -0.01em;
+  }
+  .hero-title strong { font-weight: 700; display: block; }
+  .hero-sub {
+    font-size: 1.05rem; font-weight: 300; opacity: 0.88;
+    margin-bottom: 2.5rem; letter-spacing: 0.02em;
+  }
+  .hero-ctas { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--c); color: #fff; border: none;
+    padding: 0.9rem 2.2rem; border-radius: 0.4rem;
+    font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    text-decoration: none; transition: background 0.2s, transform 0.2s;
+    display: inline-block;
+  }
+  .btn-primary:hover { background: var(--cd); transform: translateY(-2px); }
+  .btn-outline {
+    background: transparent; color: #fff;
+    border: 2px solid rgba(255,255,255,0.6);
+    padding: 0.9rem 2.2rem; border-radius: 0.4rem;
+    font-size: 0.95rem; font-weight: 500; cursor: pointer;
+    text-decoration: none; transition: all 0.2s; display: inline-block;
+  }
+  .btn-outline:hover { border-color: #fff; background: rgba(255,255,255,0.1); }
+  .hero-rating {
+    position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+    z-index: 2; background: rgba(255,255,255,0.12); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.25); border-radius: 3rem;
+    padding: 0.6rem 1.6rem; color: #fff;
+    display: flex; align-items: center; gap: 0.7rem; font-size: 0.88rem;
+  }
+  .stars { color: #fbbf24; letter-spacing: 0.05em; }
+
+  /* NUMERI */
+  .numeri {
+    background: var(--dark); color: #fff;
+    padding: 4rem 2rem;
+  }
+  .numeri-grid {
+    max-width: 900px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 2rem;
+    text-align: center;
+  }
+  .num-item {}
+  .num-val {
+    font-size: 3rem; font-weight: 700; color: var(--c);
+    line-height: 1; margin-bottom: 0.4rem;
+  }
+  .num-lbl { font-size: 0.82rem; font-weight: 500; opacity: 0.7; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  /* SECTION SHARED */
+  section { padding: 5rem 2rem; }
+  .section-label {
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--c); margin-bottom: 0.6rem;
+  }
+  .section-title {
+    font-size: clamp(1.7rem, 3.5vw, 2.6rem); font-weight: 700;
+    line-height: 1.2; margin-bottom: 1.2rem; color: var(--text);
+  }
+  .section-sub {
+    font-size: 1rem; color: #5a6a7a; max-width: 540px; line-height: 1.7;
+    font-weight: 400;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  /* SERVIZI */
+  .servizi { background: var(--grey); }
+  .servizi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem; margin-top: 3rem;
+  }
+  .serv-card {
+    background: #fff; border-radius: 0.8rem; padding: 2rem;
+    border-left: 4px solid var(--c);
+    box-shadow: 0 2px 12px rgba(13,115,119,0.06);
+    transition: transform 0.25s, box-shadow 0.25s;
+    opacity: 0; transform: translateY(24px);
+  }
+  .serv-card.visible { opacity: 1; transform: translateY(0); transition: opacity 0.5s, transform 0.5s; }
+  .serv-card:hover { transform: translateY(-4px); box-shadow: 0 8px 28px rgba(13,115,119,0.13); }
+  .serv-icon { font-size: 2rem; margin-bottom: 1rem; }
+  .serv-name { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text); }
+  .serv-desc { font-size: 0.88rem; color: #64748b; line-height: 1.6; margin-bottom: 1rem; }
+  .serv-price { font-size: 1.1rem; font-weight: 700; color: var(--c); }
+
+  /* CHI SIAMO */
+  .chisiamo {}
+  .chisiamo-inner {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center;
+  }
+  .chisiamo-text {}
+  .chisiamo-text p { font-size: 0.97rem; color: #4a5568; line-height: 1.8; margin-bottom: 1rem; }
+  .chisiamo-list { list-style: none; margin-top: 1.5rem; }
+  .chisiamo-list li {
+    display: flex; align-items: flex-start; gap: 0.75rem;
+    margin-bottom: 0.75rem; font-size: 0.93rem; color: #374151;
+  }
+  .chisiamo-list li::before {
+    content: '✓'; color: var(--c); font-weight: 700; flex-shrink: 0; margin-top: 0.05rem;
+  }
+  .chisiamo-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .chisiamo-photos img { width: 100%; border-radius: 0.7rem; object-fit: cover; display: block; }
+  .chisiamo-photos img:first-child { grid-column: 1 / -1; height: 240px; }
+  .chisiamo-photos img:not(:first-child) { height: 160px; }
+
+  /* GALLERIA */
+  .galleria { background: var(--grey); }
+  .gal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: auto auto;
+    gap: 0.75rem; margin-top: 3rem;
+  }
+  .gal-grid img {
+    width: 100%; object-fit: cover; border-radius: 0.6rem; display: block;
+    transition: transform 0.3s; height: 200px;
+  }
+  .gal-grid img:first-child { grid-column: 1 / 3; height: 280px; }
+  .gal-grid img:hover { transform: scale(1.02); }
+
+  /* TESTIMONIANZE */
+  .testimonianze { background: var(--dark); color: #fff; }
+  .testi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem; margin-top: 3rem;
+  }
+  .testi-card {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 0.8rem; padding: 2rem;
+    opacity: 0; transform: translateY(20px);
+  }
+  .testi-card.visible { opacity: 1; transform: translateY(0); transition: opacity 0.5s, transform 0.5s; }
+  .testi-stars { color: #fbbf24; margin-bottom: 1rem; font-size: 1.1rem; }
+  .testi-text { font-size: 0.93rem; line-height: 1.7; opacity: 0.88; font-style: italic; margin-bottom: 1.5rem; }
+  .testi-author { display: flex; align-items: center; gap: 0.8rem; }
+  .testi-avatar {
+    width: 42px; height: 42px; border-radius: 50%; background: var(--c);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 1rem; color: #fff; flex-shrink: 0;
+  }
+  .testi-name { font-weight: 600; font-size: 0.9rem; }
+  .testi-meta { font-size: 0.78rem; opacity: 0.55; }
+
+  /* ORARI + FAQ */
+  .info { background: #fff; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; margin-top: 3rem; }
+  .orari-table { width: 100%; border-collapse: collapse; }
+  .orari-table tr { border-bottom: 1px solid #e5e9ec; }
+  .orari-table tr:last-child { border: none; }
+  .orari-table td { padding: 0.75rem 0; font-size: 0.93rem; }
+  .orari-table td:first-child { font-weight: 600; color: var(--text); width: 50%; }
+  .orari-table td:last-child { color: #4a5568; }
+  .chiuso { color: #ef4444 !important; font-weight: 500 !important; }
+  .faq-item { border-bottom: 1px solid #e5e9ec; }
+  .faq-q {
+    width: 100%; background: none; border: none; cursor: pointer;
+    text-align: left; padding: 1.1rem 0; font-family: inherit;
+    font-size: 0.95rem; font-weight: 600; color: var(--text);
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  }
+  .faq-q:hover { color: var(--c); }
+  .faq-icon { font-size: 1.2rem; transition: transform 0.25s; flex-shrink: 0; color: var(--c); }
+  .faq-a { display: none; padding: 0 0 1rem; font-size: 0.9rem; color: #4a5568; line-height: 1.7; }
+  .faq-item.open .faq-a { display: block; }
+  .faq-item.open .faq-icon { transform: rotate(45deg); }
+
+  /* DOVE */
+  .dove { background: var(--grey); }
+  .dove-inner { display: grid; grid-template-columns: 1fr 1.5fr; gap: 3rem; align-items: start; margin-top: 3rem; }
+  .dove-info h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.2rem; }
+  .dove-row { display: flex; gap: 0.8rem; margin-bottom: 1rem; align-items: flex-start; }
+  .dove-ico { font-size: 1.2rem; flex-shrink: 0; margin-top: 0.1rem; }
+  .dove-row p { font-size: 0.93rem; color: #4a5568; line-height: 1.5; }
+  .dove-row strong { display: block; color: var(--text); font-weight: 600; }
+  #map { height: 360px; border-radius: 0.8rem; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+
+  /* FOOTER */
+  footer {
+    background: var(--dark); color: rgba(255,255,255,0.6);
+    text-align: center; padding: 2.5rem 1.5rem;
+    font-size: 0.82rem; line-height: 1.8;
+  }
+  footer a { color: var(--c); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 9000;
+    background: rgba(0,0,0,0.7); align-items: center; justify-content: center; padding: 1rem;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: #fff; border-radius: 0.8rem; max-width: 620px; width: 100%;
+    max-height: 80vh; overflow-y: auto; padding: 2.5rem;
+  }
+  .modal-box h2 { font-size: 1.3rem; margin-bottom: 1rem; color: var(--text); }
+  .modal-box p, .modal-box li { font-size: 0.88rem; line-height: 1.7; color: #4a5568; margin-bottom: 0.6rem; }
+  .modal-box h3 { font-size: 1rem; font-weight: 700; margin: 1.2rem 0 0.4rem; color: var(--text); }
+  .modal-close {
+    display: block; margin-top: 1.5rem; background: var(--c); color: #fff;
+    border: none; padding: 0.75rem 2rem; border-radius: 0.4rem;
+    cursor: pointer; font-size: 0.9rem; font-family: inherit; font-weight: 600;
+  }
+
+  /* WA STICKY */
+  .wa-sticky {
+    position: fixed; bottom: 1.8rem; right: 1.8rem; z-index: 888;
+    background: #25d366; color: #fff; width: 58px; height: 58px;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 20px rgba(37,211,102,0.45); text-decoration: none;
+    font-size: 1.6rem; transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .wa-sticky:hover { transform: scale(1.1); box-shadow: 0 6px 28px rgba(37,211,102,0.55); }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .chisiamo-inner, .info-grid, .dove-inner { grid-template-columns: 1fr; gap: 2rem; }
+    .gal-grid { grid-template-columns: 1fr 1fr; }
+    .gal-grid img:first-child { grid-column: 1 / -1; }
+    .hero-title { font-size: 2rem; }
+  }
+  @media (max-width: 480px) {
+    .gal-grid { grid-template-columns: 1fr; }
+  }
+
+  .fade-up { opacity: 0; transform: translateY(24px); }
+  .fade-up.visible { opacity: 1; transform: translateY(0); transition: opacity 0.6s ease, transform 0.6s ease; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-brand" href="#">Studio <span>Dott. Marra</span></a>
+  <a class="nav-tel" href="tel:+390513322971">📞 051 332 297</a>
+</nav>
+
+<!-- BANNER ANTEPRIMA -->
+<div class="pbanner">
+  👁 <strong>Anteprima sito</strong> — Questo è un sito di esempio creato da Simplo. Non è ancora online ufficialmente.
+</div>
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <div class="hero-bg"></div>
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <div class="hero-badge">Chirurgia Plastica &amp; Estetica · Bologna</div>
+    <h1 class="hero-title">
+      Studio del <strong>Dott. Mario Marra</strong>
+    </h1>
+    <p class="hero-sub">Specialista in chirurgia plastica, ricostruttiva ed estetica a Bologna</p>
+    <div class="hero-ctas">
+      <a href="tel:+39051332297" class="btn-primary">📞 Prenota Visita</a>
+      <a href="https://wa.me/39051332297" target="_blank" class="btn-outline">💬 WhatsApp</a>
+    </div>
+  </div>
+  <div class="hero-rating">
+    <span class="stars">★★★★☆</span>
+    <span><strong>4.3</strong> su Google · 15 recensioni</span>
+  </div>
+</section>
+
+<!-- NUMERI -->
+<section class="numeri">
+  <div class="numeri-grid">
+    <div class="num-item">
+      <div class="num-val">4.3</div>
+      <div class="num-lbl">Rating Google</div>
+    </div>
+    <div class="num-item">
+      <div class="num-val">15</div>
+      <div class="num-lbl">Recensioni</div>
+    </div>
+    <div class="num-item">
+      <div class="num-val">20+</div>
+      <div class="num-lbl">Anni di Esperienza</div>
+    </div>
+    <div class="num-item">
+      <div class="num-val">Bologna</div>
+      <div class="num-lbl">Sede Principale</div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVIZI -->
+<section class="servizi">
+  <div class="container">
+    <div class="section-label">Cosa offriamo</div>
+    <h2 class="section-title">I Nostri Interventi e Trattamenti</h2>
+    <p class="section-sub">Soluzioni personalizzate di chirurgia plastica ed estetica, eseguite con tecniche all'avanguardia e massima cura per il paziente.</p>
+    <div class="servizi-grid">
+      <div class="serv-card">
+        <div class="serv-icon">👁️</div>
+        <div class="serv-name">Blefaroplastica</div>
+        <div class="serv-desc">Correzione delle palpebre superiori e inferiori per uno sguardo più fresco e riposato. Intervento ambulatoriale con risultati duraturi.</div>
+        <div class="serv-price">a partire da €2.800</div>
+      </div>
+      <div class="serv-card">
+        <div class="serv-icon">👃</div>
+        <div class="serv-name">Rinoplastica</div>
+        <div class="serv-desc">Rimodellamento del naso per migliorare estetica e funzionalità respiratoria. Risultati naturali e armoniosi con il profilo del paziente.</div>
+        <div class="serv-price">a partire da €4.500</div>
+      </div>
+      <div class="serv-card">
+        <div class="serv-icon">✨</div>
+        <div class="serv-name">Lifting Viso</div>
+        <div class="serv-desc">Trattamento chirurgico per ridurre i segni dell'invecchiamento. Pelle più tesa, aspetto ringiovanito e naturale per anni.</div>
+        <div class="serv-price">a partire da €5.500</div>
+      </div>
+      <div class="serv-card">
+        <div class="serv-icon">💉</div>
+        <div class="serv-name">Filler e Botox</div>
+        <div class="serv-desc">Trattamenti non chirurgici con acido ialuronico e tossina botulinica per ridurre rughe e volumizzare le aree del viso.</div>
+        <div class="serv-price">a partire da €250</div>
+      </div>
+      <div class="serv-card">
+        <div class="serv-icon">🔬</div>
+        <div class="serv-name">Liposuzione</div>
+        <div class="serv-desc">Rimozione selettiva di depositi adiposi resistenti alla dieta. Tecnica mini-invasiva per fianchi, addome, cosce e braccia.</div>
+        <div class="serv-price">a partire da €3.500</div>
+      </div>
+      <div class="serv-card">
+        <div class="serv-icon">🩺</div>
+        <div class="serv-name">Consulenza Chirurgica</div>
+        <div class="serv-desc">Prima visita approfondita per valutare le esigenze del paziente, pianificare il percorso terapeutico e rispondere a ogni domanda.</div>
+        <div class="serv-price">€150</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHI SIAMO -->
+<section class="chisiamo">
+  <div class="container">
+    <div class="chisiamo-inner">
+      <div class="chisiamo-text fade-up">
+        <div class="section-label">Chi siamo</div>
+        <h2 class="section-title">Professionalità e Cura al Centro di Tutto</h2>
+        <p>Il Dott. Mario Marra è un chirurgo plastico con oltre vent'anni di esperienza, specializzato in chirurgia plastica, ricostruttiva ed estetica. Lo studio si trova nel cuore di Bologna, in un ambiente moderno e accogliente progettato per mettere il paziente a proprio agio.</p>
+        <p>Ogni percorso inizia con un'accurata valutazione clinica e prosegue con un piano personalizzato. Il paziente è sempre al centro: ascolto, trasparenza e risultati naturali sono i pilastri del nostro approccio.</p>
+        <ul class="chisiamo-list">
+          <li>Specialista iscritto all'Albo dei Chirurghi Plastici</li>
+          <li>Tecniche mini-invasive e recupero rapido</li>
+          <li>Ambiente clinico certificato e sterile</li>
+          <li>Supporto pre e post-operatorio dedicato</li>
+          <li>Risultati naturali e personalizzati</li>
+        </ul>
+      </div>
+      <div class="chisiamo-photos fade-up">
+        <img src="https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=800&auto=format&fit=crop&q=80" alt="Studio medico moderno">
+        <img src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=80" alt="Consulto medico">
+        <img src="https://images.unsplash.com/photo-1631815587646-b85a1bb027e1?w=400&auto=format&fit=crop&q=80" alt="Strumentazione clinica">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GALLERIA -->
+<section class="galleria">
+  <div class="container">
+    <div class="section-label">Galleria</div>
+    <h2 class="section-title">Il Nostro Studio</h2>
+    <div class="gal-grid">
+      <img src="https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=900&auto=format&fit=crop&q=80" alt="Sala operatoria moderna">
+      <img src="https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=500&auto=format&fit=crop&q=80" alt="Sala d'attesa clinica">
+      <img src="https://images.unsplash.com/photo-1530026405186-ed1f139313f8?w=500&auto=format&fit=crop&q=80" alt="Attrezzature mediche">
+      <img src="https://images.unsplash.com/photo-1666214280250-a2f1863a7b01?w=500&auto=format&fit=crop&q=80" alt="Consulenza medica">
+      <img src="https://images.unsplash.com/photo-1588776814546-1ffbb172eebd?w=500&auto=format&fit=crop&q=80" alt="Studio professionale">
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIANZE -->
+<section class="testimonianze">
+  <div class="container">
+    <div class="section-label" style="color: var(--c);">Cosa dicono di noi</div>
+    <h2 class="section-title" style="color:#fff;">Pazienti Soddisfatti</h2>
+    <div class="testi-grid">
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">"Ho fatto la blefaroplastica dal Dott. Marra e sono estremamente soddisfatta. Professionale, preciso e molto umano. Il risultato è naturale e il recupero è stato rapido. Lo consiglio a chiunque voglia essere in buone mani."</p>
+        <div class="testi-author">
+          <div class="testi-avatar">CL</div>
+          <div>
+            <div class="testi-name">Claudia L.</div>
+            <div class="testi-meta">Blefaroplastica · Google Review</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-stars">★★★★☆</div>
+        <p class="testi-text">"Ottima esperienza dalla consulenza all'intervento. Il dottore ha risposto a tutte le mie domande senza fretta e il risultato della rinoplastica è esattamente quello che speravo. Studio pulito e personale disponibile."</p>
+        <div class="testi-author">
+          <div class="testi-avatar">MR</div>
+          <div>
+            <div class="testi-name">Marco R.</div>
+            <div class="testi-meta">Rinoplastica · Google Review</div>
+          </div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-stars">★★★★☆</div>
+        <p class="testi-text">"Ho effettuato un trattamento con filler e il risultato è molto naturale. Il Dott. Marra è competente e rassicurante, spiega ogni fase del trattamento. Tornerò sicuramente per la manutenzione."</p>
+        <div class="testi-author">
+          <div class="testi-avatar">SF</div>
+          <div>
+            <div class="testi-name">Sara F.</div>
+            <div class="testi-meta">Filler Viso · Google Review</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ORARI + FAQ -->
+<section class="info">
+  <div class="container">
+    <div class="info-grid">
+      <!-- ORARI -->
+      <div class="fade-up">
+        <div class="section-label">Quando siamo aperti</div>
+        <h2 class="section-title">Orari di Ricevimento</h2>
+        <table class="orari-table">
+          <tr><td>Lunedì</td><td>9:00 – 13:00 / 15:00 – 18:30</td></tr>
+          <tr><td>Martedì</td><td>9:00 – 13:00 / 15:00 – 18:30</td></tr>
+          <tr><td>Mercoledì</td><td>9:00 – 13:00 / 15:00 – 18:30</td></tr>
+          <tr><td>Giovedì</td><td>9:00 – 13:00 / 15:00 – 18:30</td></tr>
+          <tr><td>Venerdì</td><td>9:00 – 13:00 / 14:30 – 17:30</td></tr>
+          <tr><td>Sabato</td><td>9:00 – 12:30</td></tr>
+          <tr><td>Domenica</td><td class="chiuso">Chiuso</td></tr>
+        </table>
+        <p style="margin-top:1.2rem; font-size:0.83rem; color:#94a3b8; line-height:1.6;">
+          📞 Per urgenze mediche contattare lo studio telefonicamente.<br>
+          Si riceve solo su appuntamento.
+        </p>
+      </div>
+      <!-- FAQ -->
+      <div class="fade-up">
+        <div class="section-label">Domande frequenti</div>
+        <h2 class="section-title">FAQ</h2>
+        <div class="faq-item">
+          <button class="faq-q">Come si svolge la prima visita? <span class="faq-icon">+</span></button>
+          <div class="faq-a">La prima visita è una consulenza approfondita durante la quale il Dott. Marra valuta le condizioni cliniche del paziente, ascolta le aspettative e illustra le possibili soluzioni chirurgiche o estetiche. La durata è di circa 45 minuti.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">Gli interventi vengono eseguiti in studio o in clinica? <span class="faq-icon">+</span></button>
+          <div class="faq-a">I trattamenti estetici non chirurgici (filler, botox) vengono eseguiti direttamente nello studio. Gli interventi chirurgici sono eseguiti in strutture convenzionate accreditate a Bologna, in piena sicurezza e con anestesia dedicata.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">Quanto dura il periodo di recupero post-operatorio? <span class="faq-icon">+</span></button>
+          <div class="faq-a">Dipende dall'intervento: per la blefaroplastica il recupero è di 7-10 giorni, per la rinoplastica 10-14 giorni, per la liposuzione 2-3 settimane. Il chirurgo fornisce istruzioni dettagliate e segue il paziente durante tutta la convalescenza.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">I trattamenti estetici con filler sono dolorosi? <span class="faq-icon">+</span></button>
+          <div class="faq-a">I trattamenti con filler e botox sono generalmente ben tollerati. Se necessario, viene applicata una crema anestetica locale prima della seduta per rendere l'esperienza più confortevole. Il fastidio è minimo e di breve durata.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">È possibile finanziare l'intervento? <span class="faq-icon">+</span></button>
+          <div class="faq-a">Sì, lo studio collabora con istituti di credito che offrono piani di finanziamento a tasso agevolato per interventi di chirurgia estetica. Il personale di studio fornirà tutte le informazioni necessarie durante la consulenza.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DOVE SIAMO -->
+<section class="dove">
+  <div class="container">
+    <div class="section-label">Come raggiungerci</div>
+    <h2 class="section-title">Dove Siamo</h2>
+    <div class="dove-inner">
+      <div class="dove-info">
+        <div class="dove-row">
+          <span class="dove-ico">📍</span>
+          <p><strong>Indirizzo</strong>Via Arienti, 33 – 40124 Bologna (BO)</p>
+        </div>
+        <div class="dove-row">
+          <span class="dove-ico">📞</span>
+          <p><strong>Telefono</strong><a href="tel:+39051332297" style="color:var(--c); text-decoration:none;">051 332 297</a></p>
+        </div>
+        <div class="dove-row">
+          <span class="dove-ico">💬</span>
+          <p><strong>WhatsApp</strong><a href="https://wa.me/39051332297" target="_blank" style="color:var(--c); text-decoration:none;">Scrivici su WhatsApp</a></p>
+        </div>
+        <div class="dove-row">
+          <span class="dove-ico">🚌</span>
+          <p><strong>Come arrivare</strong>Fermata bus linea 14/27 – Via Arienti. Parcheggio disponibile nelle vie limitrofe.</p>
+        </div>
+      </div>
+      <div id="map"></div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p><strong>Studio di Chirurgia Plastica ed Estetica – Dott. Mario Marra</strong></p>
+  <p>Via Arienti, 33 · 40124 Bologna · P.IVA: 00000000000</p>
+  <p style="margin-top:0.5rem;">
+    <a href="#" onclick="document.getElementById('privacy-modal').classList.add('open'); return false;">Privacy Policy</a>
+    &nbsp;·&nbsp; © 2025 Studio Dott. Mario Marra. Tutti i diritti riservati.
+  </p>
+  <p style="margin-top:0.5rem; font-size:0.75rem; opacity:0.45;">Sito realizzato da <a href="https://simplo.site" target="_blank">Simplo</a> · Anteprima non ufficiale</p>
+</footer>
+
+<!-- PRIVACY MODAL -->
+<div class="modal-overlay" id="privacy-modal">
+  <div class="modal-box">
+    <h2>Privacy Policy</h2>
+    <p>Il presente sito web è un'anteprima dimostrativa. Il titolare del trattamento dei dati è <strong>Studio di Chirurgia Plastica ed Estetica – Dott. Mario Marra</strong>, con sede in Via Arienti 33, 40124 Bologna.</p>
+    <h3>Dati raccolti</h3>
+    <p>Questo sito non raccoglie dati personali, non utilizza cookie di profilazione e non include sistemi di analytics. Le uniche interazioni possibili sono tramite link telefonici o WhatsApp, che avvengono al di fuori di questo sito.</p>
+    <h3>Contatti</h3>
+    <p>Per qualsiasi richiesta inerente la privacy, è possibile contattare lo studio al numero <a href="tel:+39051332297">051 332 297</a>.</p>
+    <h3>Aggiornamenti</h3>
+    <p>La presente policy può essere aggiornata. La data dell'ultima modifica è: maggio 2025.</p>
+    <button class="modal-close" onclick="document.getElementById('privacy-modal').classList.remove('open')">Chiudi</button>
+  </div>
+</div>
+
+<!-- WA STICKY -->
+<a href="https://wa.me/39051332297" target="_blank" class="wa-sticky" title="Scrivici su WhatsApp">
+  <svg width="28" height="28" viewBox="0 0 32 32" fill="white" xmlns="http://www.w3.org/2000/svg">
+    <path d="M16 2C8.268 2 2 8.268 2 16c0 2.478.67 4.799 1.838 6.795L2 30l7.397-1.813A13.94 13.94 0 0016 30c7.732 0 14-6.268 14-14S23.732 2 16 2zm0 25.6a11.56 11.56 0 01-5.9-1.614l-.422-.252-4.39 1.076 1.107-4.267-.277-.44A11.6 11.6 0 014.4 16C4.4 9.593 9.593 4.4 16 4.4S27.6 9.593 27.6 16 22.407 27.6 16 27.6zm6.38-8.677c-.35-.175-2.073-1.02-2.394-1.137-.32-.116-.554-.175-.787.175-.233.35-.902 1.137-1.107 1.37-.204.233-.408.262-.757.087-.35-.175-1.476-.544-2.81-1.733-1.038-.926-1.74-2.07-1.944-2.42-.204-.35-.021-.54.153-.714.158-.157.35-.408.525-.612.175-.204.233-.35.35-.583.116-.233.058-.437-.03-.612-.087-.175-.787-1.896-1.078-2.595-.284-.683-.573-.59-.787-.6l-.67-.012c-.233 0-.612.087-.932.437-.32.35-1.224 1.196-1.224 2.916s1.253 3.383 1.428 3.616c.175.233 2.466 3.764 5.977 5.276.835.36 1.487.575 1.995.736.838.267 1.6.23 2.203.14.672-.1 2.073-.847 2.365-1.665.291-.816.291-1.516.204-1.663-.087-.146-.32-.233-.67-.408z"/>
+  </svg>
+</a>
+
+<script>
+  // LEAFLET MAP
+  const map = L.map('map', { scrollWheelZoom: false }).setView([44.4934, 11.3388], 16);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  const icon = L.divIcon({
+    className: '',
+    html: `<div style="background:#0d7377;color:#fff;border-radius:50% 50% 50% 0;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;box-shadow:0 3px 12px rgba(13,115,119,0.5);transform:rotate(-45deg)"><span style="transform:rotate(45deg)">🏥</span></div>`,
+    iconSize: [40, 40], iconAnchor: [20, 40]
+  });
+  L.marker([44.4934, 11.3388], { icon }).addTo(map)
+    .bindPopup('<strong>Studio Dott. Mario Marra</strong><br>Via Arienti 33, Bologna').openPopup();
+
+  // FAQ
+  document.querySelectorAll('.faq-q').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = btn.closest('.faq-item');
+      const isOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+      if (!isOpen) item.classList.add('open');
+    });
+  });
+
+  // INTERSECTION OBSERVER
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.serv-card, .testi-card, .fade-up').forEach(el => obs.observe(el));
+
+  // MODAL close on overlay click
+  document.getElementById('privacy-modal').addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('open');
+  });
+</script>
+</body>
+</html>
